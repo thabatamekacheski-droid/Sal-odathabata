@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salão Thabata Mekacheski</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(135deg,#1a1a1a,#2c2c2c);color:#fff;}
+header{background:linear-gradient(135deg,#000,#3a3a3a);padding:70px 20px;text-align:center;}
+header h1{font-size:38px;letter-spacing:2px;}
+header p{margin-top:10px;color:#c59d5f;}
+.container{max-width:1200px;margin:auto;padding:60px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:30px;}
+.card{background:linear-gradient(145deg,#222,#2e2e2e);padding:30px;border-radius:20px;box-shadow:0 15px 35px rgba(0,0,0,0.5);transition:0.4s;border:1px solid rgba(197,157,95,0.2);}
+.card:hover{transform:translateY(-10px);}
+.card h3{color:#c59d5f;}
+.price{font-size:22px;font-weight:600;margin:15px 0;}
+button{width:100%;padding:12px;margin-top:10px;border:none;border-radius:12px;cursor:pointer;font-weight:500;transition:0.3s;}
+.agendar{background:linear-gradient(135deg,#c59d5f,#a67c3b);color:#000;}
+.agendar:hover{transform:scale(1.05);}
+.pix{background:transparent;border:1px solid #c59d5f;color:#c59d5f;}
+.pix:hover{background:#c59d5f;color:#000;}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);justify-content:center;align-items:center;}
+.modal-content{background:#1e1e1e;padding:30px;border-radius:20px;width:90%;max-width:500px;text-align:center;border:1px solid rgba(197,157,95,0.3);}
+.modal-content input,.modal-content select,.modal-content textarea{width:100%;padding:10px;margin:10px 0;border-radius:10px;border:none;background:#2e2e2e;color:white;}
+footer{background:#000;color:#c59d5f;text-align:center;padding:30px;margin-top:50px;}
+.admin-btn{position:fixed;bottom:20px;right:20px;background:#c59d5f;color:#000;padding:12px 18px;border:none;border-radius:50px;cursor:pointer;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Salão Thabata Mekacheski</h1>
+<p>Beleza, cuidado e transformação</p>
+</header>
+
+<section class="container" id="cards"></section>
+
+<section style="max-width:800px;margin:60px auto;text-align:center;">
+<h2 style="color:#c59d5f;">Avaliações dos Clientes</h2>
+<input type="text" id="nomeAvaliacao" placeholder="Seu nome">
+<textarea id="textoAvaliacao" placeholder="Deixe sua avaliação"></textarea>
+<button class="agendar" onclick="enviarAvaliacao()">Enviar Avaliação</button>
+<div id="avaliacoesPublicas" style="margin-top:30px;"></div>
+</section>
+
+<footer>
+📍 Rua Manoel das Costas Laranjeira, 55 – Portão Marrom
+</footer>
+
+<button class="admin-btn" onclick="abrirCodigo()">Abrir Painel Admin</button>
+
+<!-- MODAIS -->
+<div class="modal" id="modalAgendamento">
+<div class="modal-content">
+<h3>Agendamento</h3>
+<input type="text" id="nome" placeholder="Seu nome">
+<input type="date" id="data">
+<select id="hora"><option value="">Selecione horário</option></select>
+<button onclick="confirmarAgendamento()">Confirmar</button>
+<button onclick="fecharModal('modalAgendamento')">Cancelar</button>
+</div>
+</div>
+
+<div class="modal" id="modalPix">
+<div class="modal-content">
+<h3>Pagamento via Pix</h3>
+<p>Valor: R$ <span id="valorPix"></span></p>
+<button onclick="copiarPix()">Copiar Código Pix</button>
+<br><br>
+<img id="qrCodePix" width="250">
+<br><br>
+<button onclick="fecharModal('modalPix')">Fechar</button>
+</div>
+</div>
+
+<div class="modal" id="adminLogin">
+<div class="modal-content">
+<h3>Login Admin</h3>
+<input type="text" id="adminUser" placeholder="Nome">
+<input type="password" id="adminPass" placeholder="Senha">
+<button onclick="logarAdmin()">Entrar</button>
+<button onclick="fecharModal('adminLogin')">Cancelar</button>
+</div>
+</div>
+
+<div class="modal" id="adminPanel">
+<div class="modal-content">
+<h3>Painel Administrativo</h3>
+<h4>Agendamentos</h4>
+<div id="listaAgendamentos"></div>
+<h4>Avaliações</h4>
+<div id="listaAvaliacoes"></div>
+<button onclick="limparDados()" style="background:red;color:white;">Limpar Tudo</button>
+<button onclick="fecharModal('adminPanel')">Fechar</button>
+</div>
+</div>
+
+<script>
+
+let chavePix="thabatamekacheski@gmail.com";
+let servicoSelecionado="";
+let agendamentos=JSON.parse(localStorage.getItem("agendamentos"))||[];
+let avaliacoes=JSON.parse(localStorage.getItem("avaliacoes"))||[];
+
+const CODIGO_SECRETO="thabatamekacheski";
+const ADMIN_USER="thabata";
+const ADMIN_PASS="salão";
+
+function abrirCodigo(){
+let codigo=prompt("Digite o código secreto:");
+if(codigo===CODIGO_SECRETO){
+document.getElementById("adminLogin").style.display="flex";
+}else{
+alert("Código incorreto!");
+}
+}
+
+const servicos=[
+["Depilação de Buço",15],
+["Sobrancelha Simples",15],
+["Sobrancelha com Henna",30],
+["Depilação de Rosto",40],
+["Escova",50],
+["Hidratação",60],
+["Botox",70],
+["Selagem",80],
+["Progressiva",100],
+["Pacote de Hidratação",160],
+["Luzes na Touca",200]
+];
+
+const container=document.getElementById("cards");
+servicos.forEach(s=>{
+container.innerHTML+=`
+<div class="card">
+<h3>${s[0]}</h3>
+<div class="price">R$ ${s[1]},00</div>
+<button class="agendar" onclick="abrirAgendamento('${s[0]} - R$ ${s[1]},00')">Agendar</button>
+<button class="pix" onclick="pagarPix(${s[1]})">Pagar com Pix</button>
+</div>`;
+});
+
+function abrirAgendamento(servico){
+servicoSelecionado=servico;
+document.getElementById("modalAgendamento").style.display="flex";
+}
+function fecharModal(id){document.getElementById(id).style.display="none";}
+
+function confirmarAgendamento(){
+let nome=document.getElementById("nome").value;
+let data=document.getElementById("data").value;
+let hora=document.getElementById("hora").value;
+if(!nome||!data||!hora){alert("Preencha todos os campos");return;}
+agendamentos.push(`${nome} - ${servicoSelecionado} - ${data} ${hora}`);
+localStorage.setItem("agendamentos",JSON.stringify(agendamentos));
+window.open("https://wa.me/5513991160549?text="+encodeURIComponent(`Olá, quero agendar ${servicoSelecionado} dia ${data} às ${hora}.`));
+fecharModal("modalAgendamento");
+}
+
+function enviarAvaliacao(){
+let nome=document.getElementById("nomeAvaliacao").value;
+let texto=document.getElementById("textoAvaliacao").value;
+if(!nome||!texto){alert("Preencha tudo");return;}
+let html=`<p><strong>${nome}</strong><br>${texto}</p><hr>`;
+avaliacoes.push(html);
+localStorage.setItem("avaliacoes",JSON.stringify(avaliacoes));
+document.getElementById("avaliacoesPublicas").innerHTML+=html;
+}
+
+function logarAdmin(){
+if(document.getElementById("adminUser").value===ADMIN_USER &&
+document.getElementById("adminPass").value===ADMIN_PASS){
+fecharModal("adminLogin");
+document.getElementById("adminPanel").style.display="flex";
+document.getElementById("listaAgendamentos").innerHTML=agendamentos.join("<br>")||"Nenhum";
+document.getElementById("listaAvaliacoes").innerHTML=avaliacoes.join("")||"Nenhuma";
+}else{alert("Login incorreto");}
+}
+
+function limparDados(){
+localStorage.clear();
+agendamentos=[];
+avaliacoes=[];
+alert("Dados apagados!");
+location.reload();
+}
+
+function format(id,value){return id+value.length.toString().padStart(2,'0')+value;}
+function crc16(payload){let polinomio=0x1021;let resultado=0xFFFF;
+for(let i=0;i<payload.length;i++){resultado^=payload.charCodeAt(i)<<8;
+for(let j=0;j<8;j++){if((resultado<<=1)&0x10000){resultado^=polinomio;}resultado&=0xFFFF;}}
+return resultado.toString(16).toUpperCase().padStart(4,'0');}
+function gerarPayloadPix(valor){
+let payload="000201";
+payload+=format("26",format("00","BR.GOV.BCB.PIX")+format("01",chavePix));
+payload+="52040000"+"5303986";
+payload+=format("54",valor.toFixed(2));
+payload+="5802BR";
+payload+=format("59","Salao Thabata Mekacheski");
+payload+=format("60","Guaruja");
+payload+="62070503***6304";
+return payload+crc16(payload);
+}
+function pagarPix(valor){
+document.getElementById("valorPix").innerText=valor.toFixed(2);
+document.getElementById("qrCodePix").src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data="+gerarPayloadPix(valor);
+document.getElementById("modalPix").style.display="flex";
+}
+function copiarPix(){
+navigator.clipboard.writeText(gerarPayloadPix(parseFloat(document.getElementById("valorPix").innerText)));
+alert("Pix copiado!");
+}
+
+window.onload=function(){
+let select=document.getElementById("hora");
+for(let h=9;h<=22;h++){
+for(let m=0;m<60;m+=20){
+if(h===22&&m>0)break;
+let hora=(h<10?"0"+h:h)+":"+(m<10?"0"+m:m);
+let option=document.createElement("option");
+option.value=hora;option.textContent=hora;
+select.appendChild(option);
+}}
+avaliacoes.forEach(a=>{document.getElementById("avaliacoesPublicas").innerHTML+=a;});
+};
+
+</script>
+
+</body>
+</html>
